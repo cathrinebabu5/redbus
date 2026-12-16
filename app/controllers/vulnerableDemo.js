@@ -10,7 +10,7 @@ const User = mongoose.model("User");
 router.post("/demo-login", async (req, res) => {
     try {
         const user = await User.findOne({
-            email: req.body.email
+            email: String(req.body.email)
         });
 
         if (!user) {
