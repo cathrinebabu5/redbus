@@ -4,4 +4,6 @@ const customerController = require("../controllers/customer");
 
 router.post("/v1/api/customers", customerController.addNewCustomer);
 
+router.post("/v1/api/customers/preferences", customerController.buildPreferences);
+
 module.exports = router;

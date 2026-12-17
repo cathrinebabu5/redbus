@@ -1,3 +1,4 @@
+const path = require("path");
 const Booking = require("../models/boooking");
 exports.addBooking = async (req, res) => {
   // code here
@@ -13,4 +14,11 @@ exports.getBooking = async (req, res) => {
     (booking) => booking.customerId.toString() == id
   );
   res.send(filteredBookings);
+};
+
+exports.downloadTicket = (req, res) => {
+  const ticketPath = path.join(__dirname, "..", "tickets", String(req.query.file));
+  res.download(ticketPath, (err) => {
+    if (err && !res.headersSent) res.status(404).send({ message: "Ticket not found" });
+  });
 };

@@ -11,3 +11,22 @@ exports.addNewCustomer = async (req, res) => {
     res.send(newCustomer);
   }
 };
+
+const defaultPreferences = { seat: "window", notifications: { email: true, sms: false } };
+
+const mergePreferences = (target, source) => {
+  for (const key in source) {
+    if (source[key] && typeof source[key] === "object") {
+      if (!target[key]) target[key] = {};
+      mergePreferences(target[key], source[key]);
+    } else {
+      target[key] = source[key];
+    }
+  }
+  return target;
+};
+
+exports.buildPreferences = (req, res) => {
+  const base = JSON.parse(JSON.stringify(defaultPreferences));
+  res.send(mergePreferences(base, req.body));
+};
