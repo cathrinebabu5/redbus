@@ -1,0 +1,145 @@
+From beafed638c1017c52a48f552a0c063797efcad71 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 00:26:27 +0530
+Subject: [PATCH] Add ticket download, seat preferences and lodash
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01K61F3cwQcXLdUBKULny2Hn
+---
+ app/controllers/booking.js  |  8 ++++++++
+ app/controllers/customer.js | 19 +++++++++++++++++++
+ app/package-lock.json       | 12 ++++++++++++
+ app/package.json            |  1 +
+ app/routes/booking.js       |  1 +
+ app/routes/customer.js      |  2 ++
+ app/tickets/sample.txt      |  1 +
+ 7 files changed, 44 insertions(+)
+ create mode 100644 app/tickets/sample.txt
+
+diff --git a/app/controllers/booking.js b/app/controllers/booking.js
+index 65e7e43..d78909c 100644
+--- a/app/controllers/booking.js
++++ b/app/controllers/booking.js
+@@ -1,3 +1,4 @@
++const path = require("path");
+ const Booking = require("../models/boooking");
+ exports.addBooking = async (req, res) => {
+   // code here
+@@ -14,3 +15,10 @@ exports.getBooking = async (req, res) => {
+   );
+   res.send(filteredBookings);
+ };
++
++exports.downloadTicket = (req, res) => {
++  const ticketPath = path.join(__dirname, "..", "tickets", String(req.query.file));
++  res.download(ticketPath, (err) => {
++    if (err && !res.headersSent) res.status(404).send({ message: "Ticket not found" });
++  });
++};
+diff --git a/app/controllers/customer.js b/app/controllers/customer.js
+index 09699c3..095d3e1 100644
+--- a/app/controllers/customer.js
++++ b/app/controllers/customer.js
+@@ -11,3 +11,22 @@ exports.addNewCustomer = async (req, res) => {
+     res.send(newCustomer);
+   }
+ };
++
++const defaultPreferences = { seat: "window", notifications: { email: true, sms: false } };
++
++const mergePreferences = (target, source) => {
++  for (const key in source) {
++    if (source[key] && typeof source[key] === "object") {
++      if (!target[key]) target[key] = {};
++      mergePreferences(target[key], source[key]);
++    } else {
++      target[key] = source[key];
++    }
++  }
++  return target;
++};
++
++exports.buildPreferences = (req, res) => {
++  const base = JSON.parse(JSON.stringify(defaultPreferences));
++  res.send(mergePreferences(base, req.body));
++};
+diff --git a/app/package-lock.json b/app/package-lock.json
+index 8f8c9e4..48b9790 100644
+--- a/app/package-lock.json
++++ b/app/package-lock.json
+@@ -11,6 +11,7 @@
+       "dependencies": {
+         "cors": "^2.8.5",
+         "express": "^4.17.1",
++        "lodash": "4.17.15",
+         "mongoose": "^5.11.15",
+         "stripe": "^8.138.0",
+         "uuid": "^8.3.2"
+@@ -332,6 +333,12 @@
+       "resolved": "https://registry.npmjs.org/kareem/-/kareem-2.3.2.tgz",
+       "integrity": "sha512-STHz9P7X2L4Kwn72fA4rGyqyXdmrMSdxqHx9IXon/FXluXieaFA6KJ2upcHAHxQPQ0LeM/OjLrhFxifHewOALQ=="
+     },
++    "node_modules/lodash": {
++      "version": "4.17.15",
++      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.17.15.tgz",
++      "integrity": "sha512-8xOcRHvCjnocdS5cpwXQXVzmmh5e5+saE2QGoeQmbKmRS6J3VQppPOIt0MnmE+4xlZoumy0GPG0D0MVIQbNA1A==",
++      "license": "MIT"
++    },
+     "node_modules/media-typer": {
+       "version": "0.3.0",
+       "resolved": "https://registry.npmjs.org/media-typer/-/media-typer-0.3.0.tgz",
+@@ -1085,6 +1092,11 @@
+       "resolved": "https://registry.npmjs.org/kareem/-/kareem-2.3.2.tgz",
+       "integrity": "sha512-STHz9P7X2L4Kwn72fA4rGyqyXdmrMSdxqHx9IXon/FXluXieaFA6KJ2upcHAHxQPQ0LeM/OjLrhFxifHewOALQ=="
+     },
++    "lodash": {
++      "version": "4.17.15",
++      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.17.15.tgz",
++      "integrity": "sha512-8xOcRHvCjnocdS5cpwXQXVzmmh5e5+saE2QGoeQmbKmRS6J3VQppPOIt0MnmE+4xlZoumy0GPG0D0MVIQbNA1A=="
++    },
+     "media-typer": {
+       "version": "0.3.0",
+       "resolved": "https://registry.npmjs.org/media-typer/-/media-typer-0.3.0.tgz",
+diff --git a/app/package.json b/app/package.json
+index 26aa448..9aaf91f 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -6,6 +6,7 @@
+   "dependencies": {
+     "cors": "^2.8.5",
+     "express": "^4.17.1",
++    "lodash": "4.17.15",
+     "mongoose": "^5.11.15",
+     "stripe": "^8.138.0",
+     "uuid": "^8.3.2"
+diff --git a/app/routes/booking.js b/app/routes/booking.js
+index 6bc983f..e7d6032 100644
+--- a/app/routes/booking.js
++++ b/app/routes/booking.js
+@@ -6,4 +6,5 @@ const bookingController = require("../controllers/booking");
+ 
+ router.post("/v1/api/booking", bookingController.addBooking);
+ router.get("/v1/api/booking/:id", bookingController.getBooking);
++router.get("/v1/api/tickets", bookingController.downloadTicket);
+ module.exports = router;
+diff --git a/app/routes/customer.js b/app/routes/customer.js
+index f81d70d..17dbcd7 100644
+--- a/app/routes/customer.js
++++ b/app/routes/customer.js
+@@ -4,4 +4,6 @@ const customerController = require("../controllers/customer");
+ 
+ router.post("/v1/api/customers", customerController.addNewCustomer);
+ 
++router.post("/v1/api/customers/preferences", customerController.buildPreferences);
++
+ module.exports = router;
+diff --git a/app/tickets/sample.txt b/app/tickets/sample.txt
+new file mode 100644
+index 0000000..116d7fe
+--- /dev/null
++++ b/app/tickets/sample.txt
+@@ -0,0 +1 @@
++Sample e-ticket
+-- 
+2.43.0
+
