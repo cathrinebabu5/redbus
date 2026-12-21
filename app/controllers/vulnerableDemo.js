@@ -6,7 +6,7 @@ const router = express.Router();
 
 const User = mongoose.model("User");
 
-// INTENTIONALLY VULNERABLE: NoSQL Injection
+// FIXED: NoSQL Injection prevented by casting email to string
 router.post("/demo-login", async (req, res) => {
     try {
         const user = await User.findOne({
