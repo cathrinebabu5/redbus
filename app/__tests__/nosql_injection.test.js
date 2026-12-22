@@ -14,11 +14,6 @@ describe('NoSQL Injection Vulnerability Test', () => {
         email: { "$gt": "" }
       });
 
-    // The fix should ensure that the input is treated as a string, 
-    // but since the requirement says the plan's status (400), 
-    // we'll check if the implementation handles it.
-    // Note: The current implementation in the PR (if it exists) should return 400 or 401.
-    // The plan says 400 for an operator-object payload.
-    expect(response.status).toBe(4ac00);
+    expect(response.status).toBe(400);
   });
 });
