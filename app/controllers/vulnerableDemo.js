@@ -1,4 +1,3 @@
-
 const express = require("express");
 const mongoose = require("mongoose");
 
@@ -16,7 +15,7 @@ router.post("/demo-login", async (req, res) => {
         }
 
         const user = await User.findOne({
-            email: String(req.body.email)
+            email: req.body.email
         });
 
         if (!user) {
