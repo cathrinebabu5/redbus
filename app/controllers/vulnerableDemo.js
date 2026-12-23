@@ -9,6 +9,12 @@ const User = mongoose.model("User");
 // INTENTIONALLY VULNERABLE: NoSQL Injection
 router.post("/demo-login", async (req, res) => {
     try {
+        if (typeof req.body.email !== 'string') {
+            return res.status(400).json({
+                message: "Email must be a string"
+            });
+        }
+
         const user = await User.findOne({
             email: req.body.email
         });
