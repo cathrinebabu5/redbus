@@ -51,6 +51,14 @@ app.use(bookingHireRoutes);
 const busServiceRoutes = require("./routes/busservice");
 app.use(busServiceRoutes);
 
+const getMongoUri = () => {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error("MONGODB_URI environment variable is not set");
+  }
+  return uri;
+};
+
 const connect = () => {
   const db = mongoose.connection; // Get the mongoose connection object
 
@@ -63,15 +71,12 @@ const connect = () => {
     console.log('MongoDB connection established.');
   });
 
-  return mongoose.connect(
-"mongodb+srv://redbus_db_user_1:umJkhSujb8dZoc2a@redbuscnstructweek.bujg6.mongodb.net/redbus?retryWrites=true&w=majority",
-    {
-      useCreateIndex: true,
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-      useFindAndModify: false,
-    }
-  );
+  return mongoose.connect(getMongoUri(), {
+    useCreateIndex: true,
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+    useFindAndModify: false,
+  });
 };
 
 
@@ -79,7 +84,19 @@ const port = process.env.PORT || 3020;
 let host = process.env.HOST;
 
 const start = async () => {
+  try {
+    getMongoUri();
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
   await connect().then(()=>console.log("Database connected")).catch((err)=>console.log(err));
   app.listen(port, host, ()=>console.log("Server is running"));
 };
-start();
+
+// Only start the server when run directly (node app.js), not when imported by tests.
+if (require.main === module) {
+  start();
+}
+
+module.exports = { app, connect, getMongoUri };
